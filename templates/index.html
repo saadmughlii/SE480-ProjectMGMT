@@ -2,12 +2,45 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Our Project</title>
-    <!-- Correct way to link CSS within a Python framework -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <title>Koh-I-Noor Airlines Flight Information</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; background: #f8f9fa; color: #2c3e50; }
+        .header { display: flex; justify-content: space-between; align-items: center; }
+        h1 { color: #E55832; margin: 0; }
+        .logout-btn { background: #2c3e50; color: white; padding: 8px 14px; text-decoration: none; border-radius: 4px; font-size: 14px; }
+        table { width: 100%; border-collapse: collapse; background: white; margin-top: 20px; }
+        th, td { padding: 10px; border: 1px solid #ddd; text-align: left; }
+        th { background: #2c3e50; color: white; }
+    </style>
 </head>
 <body>
-    <h1>Welcome to {{ team_name }}'s Website</h1>
-    <p style="color: blue;"> Hi this is Saad and this is being sent on the color branch</p>
+    <div class="header">
+        <h1>Koh-I-Noor Airlines — Flight Information Display</h1>
+        <a href="/logout" class="logout-btn">Log Out</a>
+    </div>
+    <table>
+        <thead>
+            <tr>
+                <th>Flight No</th>
+                <th>Destination</th>
+                <th>Departure Time</th>
+                <th>Arrival Time</th>
+                <th>Price</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for f in flights %}
+            <tr>
+                <td><strong>{{ f.flight_number }}</strong></td>
+                <td>{{ f.destination }}</td>
+                <td>{{ f.departure_time.strftime('%Y-%m-%d %H:%M') }}</td>
+                <td>{{ f.arrival_time.strftime('%Y-%m-%d %H:%M') }}</td>
+                <td>${{ f.price }}</td>
+                <td>{{ f.status }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
 </body>
 </html>
