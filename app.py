@@ -1,7 +1,8 @@
 import os
 from flask import Flask, jsonify, redirect, render_template, request, session, url_for
-from models import db, Flight, VALID_FLIGHT_STATUSES
+from models import db, VALID_FLIGHT_STATUSES
 from flight_filters import search_flights
+from favorites_api import favorites_bp
 
 app = Flask(__name__)
 app.secret_key = os.getenv("SECRET_KEY", "koh-i-noor-secret-key")
@@ -18,6 +19,7 @@ app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
 }
 
 db.init_app(app)
+app.register_blueprint(favorites_bp)
 
 
 @app.cli.command("reset-db")
@@ -45,6 +47,7 @@ def login():
 @app.route("/logout")
 def logout():
     session.pop("logged_in", None)
+    session.pop("user_id", None)
     return redirect(url_for("login"))
 
 
@@ -95,6 +98,7 @@ def get_flights():
             "flights": [f.to_dict() for f in result["items"]],
         }
     ), 200
+
 
 if __name__ == "__main__":
     with app.app_context():
