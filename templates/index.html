@@ -25,19 +25,21 @@
                 <th>Destination</th>
                 <th>Departure Time</th>
                 <th>Arrival Time</th>
-                <th>Price</th>
                 <th>Status</th>
             </tr>
         </thead>
         <tbody>
             {% for f in flights %}
             <tr>
-                <td><strong>{{ f.flight_number }}</strong></td>
-                <td>{{ f.destination }}</td>
-                <td>{{ f.departure_time.strftime('%Y-%m-%d %H:%M') }}</td>
-                <td>{{ f.arrival_time.strftime('%Y-%m-%d %H:%M') }}</td>
-                <td>${{ f.price }}</td>
-                <td>{{ f.status }}</td>
+                <td><strong>{{ f.flight_number or 'N/A' }}</strong></td>
+                <td>{{ f.destination or 'N/A' }}</td>
+                <td>{{ f.departure_time.strftime('%Y-%m-%d %H:%M') if f.departure_time else 'TBD' }}</td>
+                <td>{{ f.arrival_time.strftime('%Y-%m-%d %H:%M') if f.arrival_time else 'TBD' }}</td>
+                <td>{{ f.status or 'Unknown' }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="5">No flights available.</td>
             </tr>
             {% endfor %}
         </tbody>
