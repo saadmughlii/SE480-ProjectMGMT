@@ -1,6 +1,7 @@
 import os
-from flask import Flask, redirect, render_template, request, session, url_for
-from models import db, Flight
+from flask import Flask, jsonify, redirect, render_template, request, session, url_for
+from models import db, Flight, VALID_FLIGHT_STATUSES
+from flight_filters import search_flights
 
 app = Flask(__name__)
 app.secret_key = os.getenv("SECRET_KEY", "koh-i-noor-secret-key")
@@ -52,10 +53,48 @@ def index():
     if not session.get("logged_in"):
         return redirect(url_for("login"))
 
-    # Limit default view so 100k+ seeded rows do not stall initial page load
-    flights = Flight.query.order_by(Flight.departure_time.asc()).limit(100).all()
-    return render_template("index.html", flights=flights)
+    filter_error = None
+    try:
+        result = search_flights(request.args)
+        flights = result["items"]
+        applied_filters = result["applied_filters"]
+    except ValueError as exc:
+        filter_error = str(exc)
+        flights = []
+        applied_filters = {}
 
+    return render_template(
+        "index.html",
+        flights=flights,
+        applied_filters=applied_filters,
+        filter_error=filter_error,
+        valid_statuses=VALID_FLIGHT_STATUSES,
+    )
+
+
+@app.route("/api/flights", methods=["GET"])
+def get_flights():
+    """
+    Dynamic multi-parameter flight search endpoint (WBS 2.1.1 / FR 02).
+    Example:
+      GET /api/flights?destination=JFK&date=2026-12-01&status=Delayed&flight_number=KN
+    """
+    try:
+        result = search_flights(request.args)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+    return jsonify(
+        {
+            "count": len(result["items"]),
+            "total": result["total"],
+            "page": result["page"],
+            "per_page": result["per_page"],
+            "total_pages": result["total_pages"],
+            "applied_filters": result["applied_filters"],
+            "flights": [f.to_dict() for f in result["items"]],
+        }
+    ), 200
 
 if __name__ == "__main__":
     with app.app_context():
