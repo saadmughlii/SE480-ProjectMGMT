@@ -53,10 +53,11 @@ def logout():
 
 @app.route("/")
 def index():
-    if not session.get("logged_in"):
+    if not session.get("logged_in") and session.get("user_id") is None:
         return redirect(url_for("login"))
 
     filter_error = None
+    result = None
     try:
         result = search_flights(request.args)
         flights = result["items"]
@@ -64,7 +65,7 @@ def index():
     except ValueError as exc:
         filter_error = str(exc)
         flights = []
-        applied_filters = {}
+        applied_filters = request.args
 
     return render_template(
         "index.html",
@@ -72,6 +73,7 @@ def index():
         applied_filters=applied_filters,
         filter_error=filter_error,
         valid_statuses=VALID_FLIGHT_STATUSES,
+        result=result,
     )
 
 
