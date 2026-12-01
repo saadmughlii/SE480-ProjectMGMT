@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Koh-I-Noor Airlines{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/flight-controls.css') }}">
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <header class="site-header">
+        <div class="site-header-inner">
+            <a class="brand" href="{{ url_for('index') if logged_in else url_for('auth.login') }}">Koh-I-<span>Noor</span> Airlines</a>
+            <nav class="site-nav" aria-label="Main">
+                {% if logged_in %}
+                <a href="{{ url_for('index') }}"{% if request.endpoint == 'index' %} aria-current="page"{% endif %}>Flights</a>
+                <a href="{{ url_for('favorites_page') }}"{% if request.endpoint == 'favorites_page' %} aria-current="page"{% endif %}>My favorites</a>
+                {% endif %}
+                <a href="{{ url_for('contact') }}"{% if request.endpoint == 'contact' %} aria-current="page"{% endif %}>Contact</a>
+                {% if logged_in %}
+                <span class="nav-user">{{ current_username or 'Signed in' }}</span>
+                <a href="{{ url_for('auth.logout') }}">Log out</a>
+                {% else %}
+                <a href="{{ url_for('auth.login') }}"{% if request.endpoint == 'auth.login' %} aria-current="page"{% endif %}>Log in</a>
+                <a href="{{ url_for('auth.register') }}"{% if request.endpoint == 'auth.register' %} aria-current="page"{% endif %}>Register</a>
+                {% endif %}
+            </nav>
+        </div>
+    </header>
+
+    <main class="page">
+        {% if logged_in %}
+        <div
+            id="flight-alerts"
+            class="flight-alerts"
+            data-list-url="{{ url_for('notifications.list_unread') }}"
+            hidden
+        >
+            <h2>Flight alerts</h2>
+            <ul id="flight-alert-list"></ul>
+            <p id="flight-alert-error" role="status" hidden>Could not dismiss this alert. Try again.</p>
+        </div>
+        <div id="flight-alert-announcement" class="screen-reader-only" role="status"></div>
+        {% endif %}
+        {% block content %}{% endblock %}
+    </main>
+
+    {% if logged_in %}
+    <script src="{{ url_for('static', filename='js/flight-alerts.js') }}" defer></script>
+    {% endif %}
+    {% block scripts %}{% endblock %}
+</body>
+</html>

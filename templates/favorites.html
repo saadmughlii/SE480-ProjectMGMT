@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}My favorites - Koh-I-Noor Airlines{% endblock %}
+{% block content %}
+    <h1>My favorites</h1>
+    <p class="page-sub">You will get an alert here whenever one of these flights changes status.</p>
+    <p class="fav-summary">Favorites: <span id="fav-count">{{ favorites|length }}</span> of {{ max_favorites }}</p>
+    <p id="fav-message" class="fav-message" role="status"></p>
+
+    {% if favorites %}
+    <div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th><span class="screen-reader-only">Remove</span></th>
+                <th>Flight No</th>
+                <th>Destination</th>
+                <th>Departure Time</th>
+                <th>Arrival Time</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for fav in favorites %}
+            {% set f = fav.flight %}
+            <tr>
+                <td class="fav-cell">
+                    <button type="button" class="fav-toggle" data-remove-row
+                            data-flight-id="{{ f.id }}" data-flight-number="{{ f.flight_number }}"
+                            aria-pressed="true" aria-label="Remove {{ f.flight_number }} from favorites">★</button>
+                </td>
+                <td><strong>{{ f.flight_number }}</strong></td>
+                <td>{{ f.destination }}</td>
+                <td>{{ f.departure_time.strftime('%Y-%m-%d %H:%M') }}</td>
+                <td>{{ f.arrival_time.strftime('%Y-%m-%d %H:%M') }}</td>
+                <td>
+                    <span class="badge badge-{{ f.status|lower|replace(' ', '-') }}">{{ f.status }}</span>
+                    {% if f.delay_minutes %}<span class="delay-note">+{{ f.delay_minutes }} min</span>{% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    {% else %}
+    <p class="empty">No favorites yet. <a href="{{ url_for('index') }}">Browse flights</a> and tap the star to follow one.</p>
+    {% endif %}
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/favorites.js') }}" defer></script>
+{% endblock %}

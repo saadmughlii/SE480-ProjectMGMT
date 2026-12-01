@@ -1,17 +1,23 @@
-import os
-from flask import Flask, jsonify, redirect, render_template, request, session, url_for
-from models import db, VALID_FLIGHT_STATUSES
-from flight_filters import search_flights
+import logging
+
+import click
+from flask import Flask, jsonify, render_template, request, session
+
+import config
+from auth import auth_bp, get_current_user_id, login_required
 from favorites_api import favorites_bp
+from flight_filters import search_flights
+from models import FavoriteFlight, MAX_FAVORITES_PER_USER, VALID_FLIGHT_STATUSES, db
 from notifications_api import notifications_bp
 
-app = Flask(__name__)
-app.secret_key = os.getenv("SECRET_KEY", "koh-i-noor-secret-key")
+logging.basicConfig(level=logging.INFO)
 
-app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv(
-    "DATABASE_URL",
-    "postgresql://postgres:admin@localhost:5432/kohinoor_db",
-)
+app = Flask(__name__)
+app.secret_key = config.SECRET_KEY
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"  # blocks cross-site POST/PATCH/DELETE
+
+app.config["SQLALCHEMY_DATABASE_URI"] = config.DATABASE_URL
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
     "pool_pre_ping": True,
@@ -20,44 +26,55 @@ app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
 }
 
 db.init_app(app)
+app.register_blueprint(auth_bp)
 app.register_blueprint(favorites_bp)
 app.register_blueprint(notifications_bp)
 
 
+@app.context_processor
+def inject_session_info():
+    return {
+        "logged_in": session.get("user_id") is not None,
+        "current_username": session.get("username"),
+    }
+
+
+# ------------------------------------------------------------------ CLI commands
 @app.cli.command("reset-db")
 def reset_db():
-    """Drop and recreate all tables and indexes in PostgreSQL."""
+    """Drop and recreate all tables and indexes (wipes all data)."""
     db.drop_all()
     db.create_all()
     print("Database schema and indexes recreated successfully.")
 
 
-@app.route("/login", methods=["GET", "POST"])
-def login():
-    error = None
-    if request.method == "POST":
-        username = request.form.get("username")
-        password = request.form.get("password")
-        if username == "admin" and password == "admin":
-            session["logged_in"] = True
-            return redirect(url_for("index"))
-        else:
-            error = "Invalid username or password. Try admin / admin."
-    return render_template("login.html", error=error)
+@app.cli.command("seed-db")
+@click.option("--count", default=2000, show_default=True, help="Flights to create.")
+@click.option("--clear", is_flag=True, help="Delete existing flights first.")
+def seed_db(count, clear):
+    """Create demo flights and the demo user (admin / admin)."""
+    from seed import ensure_demo_user, seed_flights
+
+    db.create_all()
+    created = seed_flights(count, clear=clear)
+    made_user = ensure_demo_user()
+    print(f"Seeded {created} flights.")
+    if made_user:
+        print("Created demo user: admin / admin")
 
 
-@app.route("/logout")
-def logout():
-    session.pop("logged_in", None)
-    session.pop("user_id", None)
-    return redirect(url_for("login"))
+@app.cli.command("poll-once")
+def poll_once():
+    """Run one status-poll cycle right now (handy for demos and testing)."""
+    from poller import poll_job
+
+    print(f"{poll_job()} flight(s) changed status.")
 
 
+# ------------------------------------------------------------------------ pages
 @app.route("/")
+@login_required
 def index():
-    if not session.get("logged_in") and session.get("user_id") is None:
-        return redirect(url_for("login"))
-
     filter_error = None
     result = None
     try:
@@ -69,6 +86,10 @@ def index():
         flights = []
         applied_filters = request.args
 
+    favorite_ids = {
+        row.flight_id
+        for row in FavoriteFlight.query.filter_by(user_id=get_current_user_id())
+    }
     return render_template(
         "index.html",
         flights=flights,
@@ -76,10 +97,32 @@ def index():
         filter_error=filter_error,
         valid_statuses=VALID_FLIGHT_STATUSES,
         result=result,
+        favorite_ids=favorite_ids,
+        max_favorites=MAX_FAVORITES_PER_USER,
     )
 
 
+@app.route("/favorites")
+@login_required
+def favorites_page():
+    favorites = (
+        FavoriteFlight.query.filter_by(user_id=get_current_user_id())
+        .order_by(FavoriteFlight.created_at.desc(), FavoriteFlight.id.desc())
+        .all()
+    )
+    return render_template(
+        "favorites.html", favorites=favorites, max_favorites=MAX_FAVORITES_PER_USER
+    )
+
+
+@app.route("/contact")
+def contact():
+    return render_template("contact.html")
+
+
+# -------------------------------------------------------------------------- API
 @app.route("/api/flights", methods=["GET"])
+@login_required
 def get_flights():
     """
     Dynamic multi-parameter flight search endpoint (WBS 2.1.1 / FR 02).

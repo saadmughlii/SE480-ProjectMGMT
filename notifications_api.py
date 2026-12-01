@@ -1,6 +1,6 @@
 from flask import Blueprint, abort, jsonify, url_for
 
-from favorites_api import _get_current_user_id
+from auth import get_current_user_id as _get_current_user_id
 from models import Notification, db
 
 notifications_bp = Blueprint("notifications", __name__, url_prefix="/api/notifications")

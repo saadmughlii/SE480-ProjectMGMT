@@ -1,0 +1,135 @@
+/* Shared site styles. Brand: Koh-I-Noor orange + navy. */
+:root {
+    --brand: #E55832;
+    --brand-dark: #d04622;
+    --navy: #2c3e50;
+    --bg: #f8f9fa;
+    --line: #ddd;
+    --ok: #1e7e4a;
+    --warn: #b45309;
+    --info: #1d5fa8;
+    --muted: #6b7785;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    background: var(--bg);
+    color: var(--navy);
+    line-height: 1.45;
+}
+
+a { color: var(--brand-dark); }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 3px solid #f4a58f;
+    outline-offset: 2px;
+}
+
+/* ---- site header / nav ---- */
+.site-header {
+    background: var(--navy);
+    color: white;
+}
+.site-header-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 12px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.brand { color: white; font-weight: 700; font-size: 1.15rem; text-decoration: none; }
+.brand span { color: var(--brand); }
+.site-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; }
+.site-nav a { color: #dfe6ec; text-decoration: none; padding: 4px 0; border-bottom: 2px solid transparent; }
+.site-nav a:hover, .site-nav a[aria-current="page"] { color: white; border-bottom-color: var(--brand); }
+.nav-user { color: #aab6c2; font-size: 14px; }
+
+.page { max-width: 1200px; margin: 0 auto; padding: 24px; }
+.page h1 { color: var(--brand); margin: 0 0 4px; font-size: 1.6rem; }
+.page-sub { margin: 0 0 8px; color: var(--muted); }
+
+/* ---- buttons ---- */
+.btn {
+    display: inline-block;
+    background: var(--brand);
+    color: white;
+    border: none;
+    border-radius: 4px;
+    padding: 8px 14px;
+    font: inherit;
+    cursor: pointer;
+    text-decoration: none;
+}
+.btn:hover { background: var(--brand-dark); }
+.btn-secondary { background: var(--navy); }
+.btn-secondary:hover { background: #1f2d3a; }
+button:disabled { opacity: .6; cursor: not-allowed; }
+
+/* ---- table ---- */
+.table-wrap { overflow-x: auto; margin-top: 20px; }
+table { width: 100%; border-collapse: collapse; background: white; }
+th, td { padding: 10px; border: 1px solid var(--line); text-align: left; }
+th { background: var(--navy); color: white; white-space: nowrap; }
+td.fav-cell { width: 1%; text-align: center; }
+
+/* ---- status badges ---- */
+.badge {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    border: 1px solid currentColor;
+    white-space: nowrap;
+}
+.badge-on-time, .badge-landed { color: var(--ok); }
+.badge-delayed { color: var(--warn); }
+.badge-departing, .badge-arriving, .badge-in-flight { color: var(--info); }
+.delay-note { color: var(--warn); font-size: 13px; margin-left: 6px; }
+
+/* ---- favorite star ---- */
+.fav-toggle {
+    background: none;
+    border: none;
+    font-size: 1.4rem;
+    line-height: 1;
+    cursor: pointer;
+    color: #9aa5b1;
+    padding: 4px 6px;
+}
+.fav-toggle[aria-pressed="true"] { color: var(--brand); }
+.fav-toggle:hover { color: var(--brand-dark); }
+
+.fav-summary { margin: 16px 0 0; font-weight: 600; }
+.fav-message { margin: 8px 0 0; min-height: 1.4em; color: var(--brand-dark); }
+
+/* ---- auth / info cards ---- */
+.card {
+    background: white;
+    padding: 30px;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    max-width: 380px;
+    margin: 48px auto;
+}
+.card.wide { max-width: 640px; }
+.card h2 { color: var(--brand); margin-top: 0; text-align: center; }
+.card label { display: block; margin-bottom: 5px; font-weight: bold; }
+.card input {
+    width: 100%;
+    padding: 10px;
+    margin-bottom: 15px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+}
+.card button { width: 100%; font-size: 16px; padding: 10px; }
+.card .alt { text-align: center; margin: 16px 0 0; font-size: 14px; }
+.error { color: #b02a28; font-size: 14px; margin-bottom: 15px; text-align: center; }
+.hint { color: var(--muted); font-size: 13px; margin: -8px 0 14px; }
+
+.empty { padding: 24px; text-align: center; color: var(--muted); }
