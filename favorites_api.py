@@ -1,44 +1,17 @@
-from flask import Blueprint, jsonify, request, session
+from flask import Blueprint, jsonify, request
 from sqlalchemy.exc import IntegrityError
+
+from auth import get_current_user_id as _get_current_user_id
 from models import (
     db,
     Flight,
-    User,
     FavoriteFlight,
     MAX_FAVORITES_PER_USER,
+    STATUS_LOOKUP,
     VALID_FLIGHT_STATUSES,
-    hash_password_aes256,
 )
 
 favorites_bp = Blueprint("favorites", __name__, url_prefix="/api/favorites")
-
-STATUS_LOOKUP = {status.lower(): status for status in VALID_FLIGHT_STATUSES}
-
-
-def _get_current_user_id():
-    """
-    Resolve the authenticated user's ID from the Flask session.
-    Supports Elias's WBS 3.1.1 session['user_id'] directly, and falls back
-    to the default 'admin' user while the temporary login in app.py is active.
-    """
-    user_id = session.get("user_id")
-    if user_id is not None:
-        user = db.session.get(User, user_id)
-        return user.id if user else None
-
-    if session.get("logged_in"):
-        admin_user = User.query.filter_by(username="admin").first()
-        if not admin_user:
-            admin_user = User(
-                username="admin",
-                password_hash=hash_password_aes256("admin"),
-            )
-            db.session.add(admin_user)
-            db.session.commit()
-        session["user_id"] = admin_user.id
-        return admin_user.id
-
-    return None
 
 
 @favorites_bp.route("", methods=["GET"])

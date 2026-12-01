@@ -34,17 +34,40 @@ Open your terminal in vscode or (Command Prompt/PowerShell on Windows, Terminal 
 
 ---
 
-## 4. Run the App
-1. Make sure your virtual environment is active in your terminal.
-2. Run the application:
+## 4. Configure and Set Up the Database
+1. Install PostgreSQL and create a database named `kohinoor_db`.
+2. Copy `.env.example` to `.env` and edit it (secret keys, `DATABASE_URL`). `.env` is git-ignored.
+3. Create the tables and load demo data (flights plus a demo user `admin` / `admin`):
    ```bash
-   python app.py
+   flask --app app seed-db --count 2000
    ```
-3. Open `http://127.0.0.1:5000` in your browser. Press `Ctrl + C` (or `Cmd + C`) in the terminal to stop it.
+   Use `--clear` to replace existing flights. `flask --app app reset-db` drops and recreates
+   every table (this deletes all data; needed after model changes since `create_all` will not alter existing tables).
 
 ---
 
-## 5. GitHub Desktop Workflow
+## 5. Run the App
+1. Make sure your virtual environment is active in your terminal.
+2. Terminal 1, the web app:
+   ```bash
+   python app.py
+   ```
+3. Terminal 2, the background status poller (checks flight statuses every few minutes and creates alerts for favorited flights):
+   ```bash
+   python poller.py
+   ```
+   To trigger one poll cycle immediately (useful for demos): `flask --app app poll-once`.
+4. Open `http://127.0.0.1:5000`, log in (or register), star some flights, and watch the alerts panel.
+
+Press `Ctrl + C` (or `Cmd + C`) in each terminal to stop.
+
+### Status provider
+`PROVIDER_MODE=simulate` (default) drives statuses from each flight's times plus random delays, because the fictional airline does not exist in real data.
+`PROVIDER_MODE=aviationstack` polls the real API (set `AVIATIONSTACK_KEY`) and only checks favorited flights to protect the small free quota.
+
+---
+
+## 6. GitHub Desktop Workflow
 
 Whenever you make changes to the code:
 1. **Pull latest changes:** Open GitHub Desktop, select the repository, and click **Fetch origin** then **Pull origin**.

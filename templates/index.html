@@ -1,37 +1,8 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Koh-I-Noor Airlines Flight Information</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/flight-controls.css') }}">
-    <script src="{{ url_for('static', filename='js/flight-alerts.js') }}" defer></script>
-    <style>
-        body { font-family: Arial, sans-serif; margin: 40px; background: #f8f9fa; color: #2c3e50; }
-        .header { display: flex; justify-content: space-between; align-items: center; }
-        h1 { color: #E55832; margin: 0; }
-        .logout-btn { background: #2c3e50; color: white; padding: 8px 14px; text-decoration: none; border-radius: 4px; font-size: 14px; }
-        table { width: 100%; border-collapse: collapse; background: white; margin-top: 20px; }
-        th, td { padding: 10px; border: 1px solid #ddd; text-align: left; }
-        th { background: #2c3e50; color: white; }
-    </style>
-</head>
-<body>
-    <div class="header">
-        <h1>Koh-I-Noor Airlines - Flight Information Display</h1>
-        <a href="/logout" class="logout-btn">Log Out</a>
-    </div>
-    <div
-        id="flight-alerts"
-        class="flight-alerts"
-        data-list-url="{{ url_for('notifications.list_unread') }}"
-        hidden
-    >
-        <h2>Flight alerts</h2>
-        <ul id="flight-alert-list"></ul>
-        <p id="flight-alert-error" role="status" hidden>Could not dismiss this alert. Try again.</p>
-    </div>
-    <div id="flight-alert-announcement" class="screen-reader-only" role="status"></div>
+{% extends "base.html" %}
+{% block title %}Flight Information - Koh-I-Noor Airlines{% endblock %}
+{% block content %}
+    <h1>Flight Information Display</h1>
+    <p class="page-sub">Star a flight to get an alert when its status changes.</p>
 
     <form method="get" action="{{ url_for('index') }}" class="flight-search" aria-label="Search flights">
         <label for="flight-number">
@@ -46,6 +17,14 @@
             Departure date
             <input id="departure-date" name="date" type="date" value="{{ applied_filters.get('date', '') }}">
         </label>
+        <label for="start-time">
+            Departs from
+            <input id="start-time" name="start_time" type="datetime-local" value="{{ applied_filters.get('start_time', '') }}">
+        </label>
+        <label for="end-time">
+            Departs until
+            <input id="end-time" name="end_time" type="datetime-local" value="{{ applied_filters.get('end_time', '') }}">
+        </label>
         <label for="flight-status">
             Status
             {% set selected_status = applied_filters.get('status', '') %}
@@ -57,17 +36,23 @@
             </select>
         </label>
         <div class="flight-search-actions">
-            <button type="submit">Search flights</button>
+            <button class="btn" type="submit">Search flights</button>
             <a href="{{ url_for('index') }}">Clear filters</a>
         </div>
     </form>
+    <p class="page-sub">A specific departure date overrides the "from / until" range.</p>
     {% if filter_error %}
-    <p role="alert">{{ filter_error }}</p>
+    <p role="alert" class="error">{{ filter_error }}</p>
     {% endif %}
 
+    <p class="fav-summary">Favorites: <span id="fav-count">{{ favorite_ids|length }}</span> of {{ max_favorites }}</p>
+    <p id="fav-message" class="fav-message" role="status"></p>
+
+    <div class="table-wrap">
     <table>
         <thead>
             <tr>
+                <th><span class="screen-reader-only">Favorite</span></th>
                 <th>Flight No</th>
                 <th>Destination</th>
                 <th>Departure Time</th>
@@ -77,20 +62,32 @@
         </thead>
         <tbody>
             {% for f in flights %}
+            {% set is_fav = f.id in favorite_ids %}
             <tr>
+                <td class="fav-cell">
+                    <button type="button" class="fav-toggle"
+                            data-flight-id="{{ f.id }}" data-flight-number="{{ f.flight_number }}"
+                            aria-pressed="{{ 'true' if is_fav else 'false' }}"
+                            aria-label="{{ 'Remove ' ~ f.flight_number ~ ' from favorites' if is_fav else 'Add ' ~ f.flight_number ~ ' to favorites' }}">{{ '★' if is_fav else '☆' }}</button>
+                </td>
                 <td><strong>{{ f.flight_number or 'N/A' }}</strong></td>
                 <td>{{ f.destination or 'N/A' }}</td>
                 <td>{{ f.departure_time.strftime('%Y-%m-%d %H:%M') if f.departure_time else 'TBD' }}</td>
                 <td>{{ f.arrival_time.strftime('%Y-%m-%d %H:%M') if f.arrival_time else 'TBD' }}</td>
-                <td>{{ f.status or 'Unknown' }}</td>
+                <td>
+                    {% set label = f.status or 'Unknown' %}
+                    <span class="badge badge-{{ label|lower|replace(' ', '-') }}">{{ label }}</span>
+                    {% if f.delay_minutes %}<span class="delay-note">+{{ f.delay_minutes }} min</span>{% endif %}
+                </td>
             </tr>
             {% else %}
             <tr>
-                <td colspan="5">{% if filter_error %}Check your search filters and try again.{% elif applied_filters %}No flights match your filters.{% else %}No flights available.{% endif %}</td>
+                <td colspan="6" class="empty">{% if filter_error %}Check your search filters and try again.{% elif applied_filters %}No flights match your filters.{% else %}No flights available.{% endif %}</td>
             </tr>
             {% endfor %}
         </tbody>
     </table>
+    </div>
     {% if result and result.total_pages > 1 %}
     <nav class="flight-pagination" aria-label="Flight results pages">
         {% if result.page > 1 %}
@@ -102,5 +99,7 @@
         {% endif %}
     </nav>
     {% endif %}
-</body>
-</html>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/favorites.js') }}" defer></script>
+{% endblock %}

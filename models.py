@@ -1,13 +1,17 @@
 import hashlib
+import hmac
+import os
+
 from Crypto.Cipher import AES
-from Crypto.Util.Padding import pad
+from Crypto.Util.Padding import pad, unpad
 from flask_sqlalchemy import SQLAlchemy
+
+import config
 
 db = SQLAlchemy()
 
-# AES-256 Password Helper (NFR 4)
-SECRET_KEY_256 = hashlib.sha256(b"koh-i-noor-se480-secret-key").digest()
-FIXED_IV = hashlib.md5(b"koh-i-noor-iv").digest()
+# AES-256 Password Helper (NFR 4). Key comes from the environment, not source.
+SECRET_KEY_256 = hashlib.sha256(config.PASSWORD_AES_KEY.encode("utf-8")).digest()
 
 # Standardized statuses from the updated COS / RBS
 VALID_FLIGHT_STATUSES = (
@@ -19,15 +23,35 @@ VALID_FLIGHT_STATUSES = (
     "Landed",
 )
 
+# Map lowercase user input to canonical status strings
+STATUS_LOOKUP = {status.lower(): status for status in VALID_FLIGHT_STATUSES}
+
 # Hard cap per user for WBS 3.1.2 (FR 3)
 MAX_FAVORITES_PER_USER = 25
 
 
 def hash_password_aes256(plain_password: str) -> str:
-    """Encrypt plain-text password using AES-256-CBC and return hex string."""
-    cipher = AES.new(SECRET_KEY_256, AES.MODE_CBC, FIXED_IV)
+    """Encrypt a password with AES-256-CBC and a random per-password IV.
+
+    Returns hex of IV (16 bytes) + ciphertext, so identical passwords no
+    longer produce identical stored values.
+    """
+    iv = os.urandom(AES.block_size)
+    cipher = AES.new(SECRET_KEY_256, AES.MODE_CBC, iv)
     padded_data = pad(plain_password.encode("utf-8"), AES.block_size)
-    return cipher.encrypt(padded_data).hex()
+    return (iv + cipher.encrypt(padded_data)).hex()
+
+
+def verify_password_aes256(plain_password: str, stored_hex: str) -> bool:
+    """Decrypt the stored value and compare in constant time."""
+    try:
+        raw = bytes.fromhex(stored_hex)
+        iv, ciphertext = raw[:AES.block_size], raw[AES.block_size:]
+        cipher = AES.new(SECRET_KEY_256, AES.MODE_CBC, iv)
+        stored_plain = unpad(cipher.decrypt(ciphertext), AES.block_size)
+    except (ValueError, TypeError):
+        return False
+    return hmac.compare_digest(stored_plain, plain_password.encode("utf-8"))
 
 
 class Flight(db.Model):

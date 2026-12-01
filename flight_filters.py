@@ -1,9 +1,6 @@
 from datetime import datetime, timedelta
 from sqlalchemy import and_
-from models import Flight, VALID_FLIGHT_STATUSES
-
-# Map lowercase user input to canonical status strings stored in PostgreSQL
-STATUS_LOOKUP = {status.lower(): status for status in VALID_FLIGHT_STATUSES}
+from models import Flight, STATUS_LOOKUP, VALID_FLIGHT_STATUSES
 
 # Supported date/datetime input formats from HTML forms or API query strings
 DATETIME_FORMATS = (
@@ -32,6 +29,11 @@ def _parse_datetime(value: str, param_name: str) -> datetime:
         raise ValueError(
             f"Invalid '{param_name}' value '{value}'. Use YYYY-MM-DD or YYYY-MM-DD HH:MM."
         ) from exc
+
+
+def _escape_like(value: str) -> str:
+    """Treat %, _ and \\ typed by users as literal characters in ILIKE."""
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
 def _parse_positive_int(raw_value, default: int, max_value: int | None = None) -> int:
@@ -73,7 +75,7 @@ def build_flight_filter_query(params):
     # 1. Flight number filter
     flight_number = (params.get("flight_number") or "").strip()
     if flight_number:
-        conditions.append(Flight.flight_number.ilike(f"{flight_number}%"))
+        conditions.append(Flight.flight_number.ilike(f"{_escape_like(flight_number)}%", escape="\\"))
         applied_filters["flight_number"] = flight_number
 
     # 2. Destination filter
@@ -81,7 +83,7 @@ def build_flight_filter_query(params):
     if destination:
         # Note for WBS 2.1.2: leading wildcard '%...%' works for partial city/code
         # searches; switch to prefix or add a pg_trgm index if load testing requires it.
-        conditions.append(Flight.destination.ilike(f"%{destination}%"))
+        conditions.append(Flight.destination.ilike(f"%{_escape_like(destination)}%", escape="\\"))
         applied_filters["destination"] = destination
 
     # 3. Date / Time range filter (index-friendly range predicate on departure_time)
