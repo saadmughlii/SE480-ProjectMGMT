@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Koh-I-Noor Airlines Flight Information</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/flight-controls.css') }}">
+    <script src="{{ url_for('static', filename='js/flight-alerts.js') }}" defer></script>
     <style>
         body { font-family: Arial, sans-serif; margin: 40px; background: #f8f9fa; color: #2c3e50; }
         .header { display: flex; justify-content: space-between; align-items: center; }
@@ -20,6 +21,18 @@
         <h1>Koh-I-Noor Airlines - Flight Information Display</h1>
         <a href="/logout" class="logout-btn">Log Out</a>
     </div>
+    <div
+        id="flight-alerts"
+        class="flight-alerts"
+        data-list-url="{{ url_for('notifications.list_unread') }}"
+        hidden
+    >
+        <h2>Flight alerts</h2>
+        <ul id="flight-alert-list"></ul>
+        <p id="flight-alert-error" role="status" hidden>Could not dismiss this alert. Try again.</p>
+    </div>
+    <div id="flight-alert-announcement" class="screen-reader-only" role="status"></div>
+
     <form method="get" action="{{ url_for('index') }}" class="flight-search" aria-label="Search flights">
         <label for="flight-number">
             Flight number

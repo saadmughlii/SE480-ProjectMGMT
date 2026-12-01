@@ -3,6 +3,7 @@ from flask import Flask, jsonify, redirect, render_template, request, session, u
 from models import db, VALID_FLIGHT_STATUSES
 from flight_filters import search_flights
 from favorites_api import favorites_bp
+from notifications_api import notifications_bp
 
 app = Flask(__name__)
 app.secret_key = os.getenv("SECRET_KEY", "koh-i-noor-secret-key")
@@ -20,6 +21,7 @@ app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
 
 db.init_app(app)
 app.register_blueprint(favorites_bp)
+app.register_blueprint(notifications_bp)
 
 
 @app.cli.command("reset-db")
