@@ -1,0 +1,70 @@
+.flight-search {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.flight-search label {
+    display: grid;
+    gap: 4px;
+    font-weight: 600;
+}
+
+.flight-search input,
+.flight-search select,
+.flight-search button,
+.flight-alerts button {
+    box-sizing: border-box;
+    min-height: 36px;
+    padding: 5px 8px;
+    font: inherit;
+}
+
+.flight-search-actions,
+.flight-pagination {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.flight-pagination {
+    margin-top: 12px;
+}
+
+.flight-alerts {
+    max-width: 580px;
+    margin-top: 20px;
+}
+
+.flight-alerts h2 {
+    font-size: 1rem;
+}
+
+.flight-alerts ul {
+    display: grid;
+    gap: 8px;
+    padding: 0;
+    list-style: none;
+}
+
+.flight-alerts li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 12px;
+    border: 1px solid #e55832;
+    border-radius: 4px;
+    background: white;
+}
+
+.screen-reader-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}

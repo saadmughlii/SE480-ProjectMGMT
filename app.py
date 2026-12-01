@@ -3,6 +3,7 @@ from flask import Flask, jsonify, redirect, render_template, request, session, u
 from models import db, VALID_FLIGHT_STATUSES
 from flight_filters import search_flights
 from favorites_api import favorites_bp
+from notifications_api import notifications_bp
 
 app = Flask(__name__)
 app.secret_key = os.getenv("SECRET_KEY", "koh-i-noor-secret-key")
@@ -20,6 +21,7 @@ app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
 
 db.init_app(app)
 app.register_blueprint(favorites_bp)
+app.register_blueprint(notifications_bp)
 
 
 @app.cli.command("reset-db")
@@ -53,10 +55,11 @@ def logout():
 
 @app.route("/")
 def index():
-    if not session.get("logged_in"):
+    if not session.get("logged_in") and session.get("user_id") is None:
         return redirect(url_for("login"))
 
     filter_error = None
+    result = None
     try:
         result = search_flights(request.args)
         flights = result["items"]
@@ -64,7 +67,7 @@ def index():
     except ValueError as exc:
         filter_error = str(exc)
         flights = []
-        applied_filters = {}
+        applied_filters = request.args
 
     return render_template(
         "index.html",
@@ -72,6 +75,7 @@ def index():
         applied_filters=applied_filters,
         filter_error=filter_error,
         valid_statuses=VALID_FLIGHT_STATUSES,
+        result=result,
     )
 
 
