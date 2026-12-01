@@ -40,6 +40,7 @@
             <a href="{{ url_for('index') }}">Clear filters</a>
         </div>
     </form>
+<p id="search-message" role="status"></p>
     <p class="page-sub">A specific departure date overrides the "from / until" range.</p>
     {% if filter_error %}
     <p role="alert" class="error">{{ filter_error }}</p>
@@ -88,8 +89,8 @@
         </tbody>
     </table>
     </div>
-    {% if result and result.total_pages > 1 %}
     <nav class="flight-pagination" aria-label="Flight results pages">
+{% if result and result.total_pages > 1 %}
         {% if result.page > 1 %}
         <a href="{{ url_for('index', page=result.page - 1, per_page=result.per_page, **applied_filters) }}">Previous</a>
         {% endif %}
@@ -97,9 +98,11 @@
         {% if result.page < result.total_pages %}
         <a href="{{ url_for('index', page=result.page + 1, per_page=result.per_page, **applied_filters) }}">Next</a>
         {% endif %}
-    </nav>
     {% endif %}
+</nav>
 {% endblock %}
+
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/favorites.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/flight-search.js') }}" defer></script>
 {% endblock %}

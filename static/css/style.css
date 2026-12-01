@@ -133,3 +133,37 @@ td.fav-cell { width: 1%; text-align: center; }
 .hint { color: var(--muted); font-size: 13px; margin: -8px 0 14px; }
 
 .empty { padding: 24px; text-align: center; color: var(--muted); }
+
+
+/* WBS 1.2.2 - Responsive flight table */
+
+.table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.table-wrap table {
+    min-width: 650px;
+}
+
+@media (max-width: 600px) {
+    .page {
+        padding: 12px;
+    }
+
+    th, td {
+        padding: 8px;
+        font-size: 13px;
+    }
+
+    .fav-toggle {
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    .flight-pagination {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+}
+
